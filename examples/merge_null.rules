@@ -1,0 +1,31 @@
+default_strategy: override
+strict_mode: false
+
+rules:
+  app.name:
+    strategy: forbid_override
+    description: 应用名称禁止修改
+
+  app.version:
+    strategy: must_merge
+    description: 版本号必须定义
+
+  app.tags:
+    strategy: append
+    description: 标签追加合并
+
+  app.port:
+    strategy: override
+    description: 端口覆盖
+
+  server.hosts:
+    strategy: append
+    description: 服务器主机列表追加
+
+  database.pool_size:
+    strategy: sum
+    description: 连接池大小求和
+
+  server.backup_host:
+    strategy: keep_base
+    description: 备用主机保持不变

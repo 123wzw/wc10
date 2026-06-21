@@ -1,0 +1,7 @@
+app:
+  name: "MyApplication"
+  debug: true
+
+server:
+  host: "0.0.0.0"
+  max_connections: 1000

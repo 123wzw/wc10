@@ -1,0 +1,43 @@
+{
+  "app": {
+    "version": "2.0.0",
+    "environment": "production",
+    "debug": false,
+    "build_number": 12345
+  },
+  "server": {
+    "port": 443,
+    "max_connections": 5000,
+    "ssl": true,
+    "timeout": 60
+  },
+  "database": {
+    "host": "db.prod.example.com",
+    "pool_size": 50,
+    "read_replicas": 3
+  },
+  "features": {
+    "rate_limiting": true,
+    "dark_mode": true,
+    "new_feature_x": true
+  },
+  "logging": {
+    "level": "warn",
+    "file": "/var/log/prod/app.log",
+    "max_size_mb": 500
+  },
+  "stats": {
+    "total_requests": 1200000,
+    "total_errors": 3500,
+    "uptime_hours": 1440,
+    "error_rate": 0.29
+  },
+  "tags": [
+    "production",
+    "high-availability"
+  ],
+  "monitoring": {
+    "enabled": true,
+    "endpoint": "https://metrics.example.com"
+  }
+}

@@ -1,0 +1,33 @@
+[app]
+description = "Updated description"
+enabled = false
+extra_field = "new_value"
+max_retries = 5
+name = "TestApp"
+port = "9090"
+ratio = 1.5
+tags = [
+    "item1",
+    "item2",
+    "item3",
+]
+timeout = 60
+version = "2.0.0"
+
+[database]
+connections = [
+    "conn1",
+    "conn2",
+]
+pool_size = 35
+
+[server]
+backup_host = "backup.local"
+hosts = [
+    "host1.example.com",
+    "host2.example.com",
+]
+
+[server.options]
+ssl = true
+verify = false

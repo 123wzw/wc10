@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>配置差异报告 - config-merger</title>
+<style>
+:root {
+    --bg-primary: #1a1a2e;
+    --bg-secondary: #16213e;
+    --bg-tertiary: #0f3460;
+    --text-primary: #eaeaea;
+    --text-secondary: #a0a0a0;
+    --accent-blue: #00d9ff;
+    --accent-green: #00ff88;
+    --accent-yellow: #ffd93d;
+    --accent-red: #ff4757;
+    --accent-orange: #ff9f43;
+    --accent-purple: #a55eea;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+}
+.container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+.header {
+    background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary));
+    border-radius: 16px;
+    padding: 30px;
+    margin-bottom: 30px;
+    border: 1px solid rgba(0, 217, 255, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+.header h1 {
+    font-size: 28px;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.header .subtitle { color: var(--text-secondary); font-size: 14px; }
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+}
+.stat-card {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: transform 0.3s;
+}
+.stat-card:hover { transform: translateY(-4px); }
+.stat-card .number { font-size: 32px; font-weight: bold; margin-bottom: 8px; }
+.stat-card.added .number { color: var(--accent-green); }
+.stat-card.removed .number { color: var(--accent-red); }
+.stat-card.modified .number { color: var(--accent-yellow); }
+.stat-card.type .number { color: var(--accent-purple); }
+.stat-card.unchanged .number { color: var(--text-secondary); }
+.stat-card .label { color: var(--text-secondary); font-size: 13px; }
+.section {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.section-title {
+    font-size: 20px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--accent-blue);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.tree { font-family: 'Consolas', 'Monaco', monospace; font-size: 14px; }
+.tree ul { list-style: none; padding-left: 24px; position: relative; }
+.tree > ul { padding-left: 0; }
+.tree li { position: relative; padding: 4px 0; }
+.tree li::before, .tree li::after {
+    content: '';
+    position: absolute;
+    left: -16px;
+}
+.tree li::before {
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    top: 14px;
+    width: 12px;
+}
+.tree li::after {
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+    height: 100%;
+    top: 0;
+}
+.tree li:only-child::after { height: 14px; }
+.tree li:last-child::after { height: 14px; }
+.tree > ul > li::before, .tree > ul > li::after { display: none; }
+.field-path { color: var(--accent-blue); font-weight: 600; }
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    margin: 0 4px;
+    text-transform: uppercase;
+}
+.badge-added { background: rgba(0, 255, 136, 0.2); color: var(--accent-green); }
+.badge-removed { background: rgba(255, 71, 87, 0.2); color: var(--accent-red); }
+.badge-modified { background: rgba(255, 217, 61, 0.2); color: var(--accent-yellow); }
+.badge-type { background: rgba(165, 94, 238, 0.2); color: var(--accent-purple); }
+.badge-unchanged { background: rgba(255, 255, 255, 0.1); color: var(--text-secondary); }
+.value-diff {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin: 0 2px;
+}
+.value-old { background: rgba(255, 71, 87, 0.15); color: var(--accent-red); text-decoration: line-through; }
+.value-new { background: rgba(0, 255, 136, 0.15); color: var(--accent-green); }
+.value-same { color: var(--text-secondary); }
+.arrow { color: var(--text-secondary); margin: 0 6px; }
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+    margin-bottom: 16px;
+}
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+.dot { width: 12px; height: 12px; border-radius: 50%; }
+.dot-added { background: var(--accent-green); }
+.dot-removed { background: var(--accent-red); }
+.dot-modified { background: var(--accent-yellow); }
+.dot-type { background: var(--accent-purple); }
+.dot-unchanged { background: var(--text-secondary); }
+.file-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+}
+.file-box {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+    padding: 16px;
+}
+.file-box h3 { color: var(--accent-blue); margin-bottom: 8px; font-size: 14px; }
+.file-box code { color: var(--text-secondary); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🔍 配置差异报告</h1>
+        <div class="subtitle">config-merger 结构化差异对比</div>
+        <div class="subtitle" style="margin-top: 4px;">生成时间: 2026-07-05 16:34:24.986</div>
+    </div>
+
+    <div class="file-compare">
+        <div class="file-box">
+            <h3>📄 文件 1 (Left)</h3>
+            <code>examples\base.yaml</code>
+        </div>
+        <div class="file-box">
+            <h3>📄 文件 2 (Right)</h3>
+            <code>examples\override.json</code>
+        </div>
+        </div>
+
+    <div class="stats-grid">
+        <div class="stat-card added">
+            <div class="number">5</div>
+            <div class="label">新增字段</div>
+        </div>
+        <div class="stat-card removed">
+            <div class="number">11</div>
+            <div class="label">删除字段</div>
+        </div>
+        <div class="stat-card modified">
+            <div class="number">19</div>
+            <div class="label">值修改</div>
+        </div>
+        <div class="stat-card type">
+            <div class="number">0</div>
+            <div class="label">类型变化</div>
+        </div>
+        <div class="stat-card unchanged">
+            <div class="number">0</div>
+            <div class="label">未变化</div>
+        </div>
+        <div class="stat-card modified">
+            <div class="number">35</div>
+            <div class="label">总计差异</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">🌳 差异树状图</div>
+        <div class="legend">
+            <div class="legend-item"><span class="dot dot-added"></span> 新增字段</div>
+            <div class="legend-item"><span class="dot dot-removed"></span> 删除字段</div>
+            <div class="legend-item"><span class="dot dot-modified"></span> 值修改</div>
+            <div class="legend-item"><span class="dot dot-type"></span> 类型变化</div>
+            <div class="legend-item"><span class="dot dot-unchanged"></span> 未变化</div>
+        </div>
+        <div class="tree">
+            <ul><li class="diff-modified"><span class="field-path" onclick="toggleNode(event)">app</span> <span class="badge badge-modified">MODIFIED</span><ul><li class="diff-added"><span class="field-path">build_number</span> <span class="badge badge-added">ADDED</span> <span class="value-diff value-new">12345</span></li><li class="diff-modified"><span class="field-path">debug</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">true</span><span class="arrow">→</span><span class="value-diff value-new">false</span></li><li class="diff-modified"><span class="field-path">environment</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">development</span><span class="arrow">→</span><span class="value-diff value-new">production</span></li><li class="diff-removed"><span class="field-path">name</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">MyApplication</span></li><li class="diff-modified"><span class="field-path">version</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">1.0.0</span><span class="arrow">→</span><span class="value-diff value-new">2.0.0</span></li></ul></li><li class="diff-modified"><span class="field-path" onclick="toggleNode(event)">database</span> <span class="badge badge-modified">MODIFIED</span><ul><li class="diff-removed"><span class="field-path">connection_timeout</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">5</span></li><li class="diff-modified"><span class="field-path">host</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">localhost</span><span class="arrow">→</span><span class="value-diff value-new">db.prod.example.com</span></li><li class="diff-removed"><span class="field-path">name</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">app_db</span></li><li class="diff-modified"><span class="field-path">pool_size</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">10</span><span class="arrow">→</span><span class="value-diff value-new">50</span></li><li class="diff-removed"><span class="field-path">port</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">5432</span></li><li class="diff-added"><span class="field-path">read_replicas</span> <span class="badge badge-added">ADDED</span> <span class="value-diff value-new">3</span></li><li class="diff-removed"><span class="field-path">user</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">dbuser</span></li></ul></li><li class="diff-modified"><span class="field-path" onclick="toggleNode(event)">features</span> <span class="badge badge-modified">MODIFIED</span><ul><li class="diff-removed"><span class="field-path">authentication</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">true</span></li><li class="diff-removed"><span class="field-path">caching</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">true</span></li><li class="diff-modified"><span class="field-path">dark_mode</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">false</span><span class="arrow">→</span><span class="value-diff value-new">true</span></li><li class="diff-added"><span class="field-path">new_feature_x</span> <span class="badge badge-added">ADDED</span> <span class="value-diff value-new">true</span></li><li class="diff-modified"><span class="field-path">rate_limiting</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">false</span><span class="arrow">→</span><span class="value-diff value-new">true</span></li></ul></li><li class="diff-modified"><span class="field-path" onclick="toggleNode(event)">logging</span> <span class="badge badge-modified">MODIFIED</span><ul><li class="diff-modified"><span class="field-path">file</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">/var/log/app.log</span><span class="arrow">→</span><span class="value-diff value-new">/var/log/prod/app.log</span></li><li class="diff-modified"><span class="field-path">level</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">info</span><span class="arrow">→</span><span class="value-diff value-new">warn</span></li><li class="diff-modified"><span class="field-path">max_size_mb</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">100</span><span class="arrow">→</span><span class="value-diff value-new">500</span></li><li class="diff-removed"><span class="field-path">rotate_days</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">7</span></li></ul></li><li class="diff-removed"><span class="field-path">metadata</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">[object with 2 keys]</span></li><li class="diff-added"><span class="field-path">monitoring</span> <span class="badge badge-added">ADDED</span> <span class="value-diff value-new">[object with 2 keys]</span></li><li class="diff-modified"><span class="field-path" onclick="toggleNode(event)">server</span> <span class="badge badge-modified">MODIFIED</span><ul><li class="diff-removed"><span class="field-path">host</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">0.0.0.0</span></li><li class="diff-modified"><span class="field-path">max_connections</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">1000</span><span class="arrow">→</span><span class="value-diff value-new">5000</span></li><li class="diff-modified"><span class="field-path">port</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">8080</span><span class="arrow">→</span><span class="value-diff value-new">443</span></li><li class="diff-added"><span class="field-path">ssl</span> <span class="badge badge-added">ADDED</span> <span class="value-diff value-new">true</span></li><li class="diff-modified"><span class="field-path">timeout</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">30</span><span class="arrow">→</span><span class="value-diff value-new">60</span></li></ul></li><li class="diff-modified"><span class="field-path" onclick="toggleNode(event)">stats</span> <span class="badge badge-modified">MODIFIED</span><ul><li class="diff-modified"><span class="field-path">error_rate</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">0.5</span><span class="arrow">→</span><span class="value-diff value-new">0.29</span></li><li class="diff-modified"><span class="field-path">total_errors</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">2500</span><span class="arrow">→</span><span class="value-diff value-new">3500</span></li><li class="diff-modified"><span class="field-path">total_requests</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">500000</span><span class="arrow">→</span><span class="value-diff value-new">1200000</span></li><li class="diff-modified"><span class="field-path">uptime_hours</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">720</span><span class="arrow">→</span><span class="value-diff value-new">1440</span></li></ul></li><li class="diff-modified"><span class="field-path" onclick="toggleNode(event)">tags</span> <span class="badge badge-modified">MODIFIED</span><ul><li class="diff-modified"><span class="field-path">tags[0]</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">web</span><span class="arrow">→</span><span class="value-diff value-new">production</span></li><li class="diff-modified"><span class="field-path">tags[1]</span> <span class="badge badge-modified">MODIFIED</span> <span class="value-diff value-old">api</span><span class="arrow">→</span><span class="value-diff value-new">high-availability</span></li><li class="diff-removed"><span class="field-path">tags[2]</span> <span class="badge badge-removed">REMOVED</span> <span class="value-diff value-old">rust</span></li></ul></li></ul>
+        </div>
+    </div>
+</div>
+</body>
+</html>

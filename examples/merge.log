@@ -1,0 +1,55 @@
+# Merge Log Report
+# Generated: 2026-07-05 16:16:26.233
+
+[2026-07-05 16:16:26.225] [INFO] INFO: Base file loaded successfully: examples\base.yaml
+[2026-07-05 16:16:26.225] [INFO] INFO: Override file loaded successfully: examples\override.json
+[2026-07-05 16:16:26.226] [INFO] INFO: Rules file loaded successfully: examples\merge.rules (strict_mode=false)
+[2026-07-05 16:16:26.226] [INFO] INFO: 11 custom rules defined:
+[2026-07-05 16:16:26.226] [INFO] INFO:   • server.port → must_merge 服务器端口必须定义
+[2026-07-05 16:16:26.226] [INFO] INFO:   • metadata.created_at → keep_base 创建时间保持不变
+[2026-07-05 16:16:26.226] [INFO] INFO:   • app.name → forbid_override 应用名称禁止修改
+[2026-07-05 16:16:26.226] [INFO] INFO:   • features.authentication → keep_base 保持基础配置的认证开关
+[2026-07-05 16:16:26.226] [INFO] INFO:   • stats.total_errors → sum 总错误数累加
+[2026-07-05 16:16:26.226] [INFO] INFO:   • stats.total_requests → sum 总请求数累加
+[2026-07-05 16:16:26.226] [INFO] INFO:   • stats.uptime_hours → sum 运行时长累加
+[2026-07-05 16:16:26.226] [INFO] INFO:   • stats.error_rate → override 错误率取覆盖值
+[2026-07-05 16:16:26.226] [INFO] INFO:   • app.version → must_merge 应用版本必须定义
+[2026-07-05 16:16:26.226] [INFO] INFO:   • database.user → forbid_override 数据库用户名禁止修改
+[2026-07-05 16:16:26.226] [INFO] INFO:   • tags → append 标签数组追加
+[2026-07-05 16:16:26.226] [INFO] INFO: Starting merge process...
+[2026-07-05 16:16:26.226] [INFO] INFO: Default strategy: override
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'app.build_number' added with value '12345' from override (only)
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'app.debug' overridden from 'true' to 'false'
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'app.environment' overridden from 'development' to 'production'
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'app.name' added with value 'MyApplication' from base (only)
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:must_merge]: Field 'app.version' overridden from '1.0.0' to '2.0.0'
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'database.connection_timeout' added with value '5' from base (only)
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'database.host' overridden from 'localhost' to 'db.prod.example.com'
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'database.name' added with value 'app_db' from base (only)
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'database.pool_size' overridden from '10' to '50'
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'database.port' added with value '5432' from base (only)
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'database.read_replicas' added with value '3' from override (only)
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'database.user' added with value 'dbuser' from base (only)
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'features.authentication' added with value 'true' from base (only)
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'features.caching' added with value 'true' from base (only)
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'features.dark_mode' overridden from 'false' to 'true'
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'features.new_feature_x' added with value 'true' from override (only)
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'features.rate_limiting' overridden from 'false' to 'true'
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'logging.file' overridden from '/var/log/app.log' to '/var/log/prod/app.log'
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'logging.level' overridden from 'info' to 'warn'
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'logging.max_size_mb' overridden from '100' to '500'
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'logging.rotate_days' added with value '7' from base (only)
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'metadata' added with value '[object with 2 keys]' from base (only)
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'monitoring' added with value '[object with 2 keys]' from override (only)
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'server.host' added with value '0.0.0.0' from base (only)
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'server.max_connections' overridden from '1000' to '5000'
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:must_merge]: Field 'server.port' overridden from '8080' to '443'
+[2026-07-05 16:16:26.226] [INFO] ADD: Field 'server.ssl' added with value 'true' from override (only)
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'server.timeout' overridden from '30' to '60'
+[2026-07-05 16:16:26.226] [INFO] OVERRIDE [strategy:override]: Field 'stats.error_rate' overridden from '0.5' to '0.29'
+[2026-07-05 16:16:26.226] [INFO] SUM [strategy:sum]: Field 'stats.total_errors' summed: 2500 + 3500 = 6000
+[2026-07-05 16:16:26.226] [INFO] SUM [strategy:sum]: Field 'stats.total_requests' summed: 500000 + 1200000 = 1700000
+[2026-07-05 16:16:26.226] [INFO] SUM [strategy:sum]: Field 'stats.uptime_hours' summed: 720 + 1440 = 2160
+[2026-07-05 16:16:26.226] [INFO] APPEND [strategy:append]: Field 'tags' appended: 3 + 2 = 5 items
+[2026-07-05 16:16:26.226] [INFO] INFO: Merge process completed successfully.
+[2026-07-05 16:16:26.227] [INFO] INFO: Output file written successfully: examples\merged.toml

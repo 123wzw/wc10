@@ -1,0 +1,12 @@
+{
+  "app": {
+    "name": "HackedApplication",
+    "version": "3.0.0"
+  },
+  "database": {
+    "user": "evil_user"
+  },
+  "stats": {
+    "total_requests": "not_a_number"
+  }
+}

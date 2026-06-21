@@ -1,0 +1,19 @@
+app:
+  name: "TestApp"
+  version: "1.0.0"
+  description: null
+  tags: null
+  port: 8080
+  timeout: 30
+  max_retries: 3
+  ratio: 0.5
+  enabled: true
+
+server:
+  hosts: null
+  options: null
+  backup_host: "backup.local"
+
+database:
+  connections: null
+  pool_size: 10

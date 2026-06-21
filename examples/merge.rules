@@ -1,0 +1,61 @@
+# 合并策略说明:
+#   override         - 默认策略: 覆盖值覆盖基础值 (默认行为)
+#   must_merge       - 必须合并: 该字段必须存在于 base 或 override 中至少一处
+#   forbid_override  - 禁止覆盖: override 中的值必须与 base 相同，否则报错
+#   sum              - 求和: 数值类型字段做加法合并
+#   append           - 追加: 数组类型字段做追加合并
+#   keep_base        - 保留基础值: 始终使用 base 的值
+
+default_strategy: override
+
+strict_mode: false
+
+rules:
+  # 应用信息: name 不允许被覆盖修改
+  app.name:
+    strategy: forbid_override
+    description: 应用名称禁止修改
+
+  # 应用版本: 必须在两个文件至少一个中定义
+  app.version:
+    strategy: must_merge
+    description: 应用版本必须定义
+
+  # 统计数据: 做数值求和
+  stats.total_requests:
+    strategy: sum
+    description: 总请求数累加
+  stats.total_errors:
+    strategy: sum
+    description: 总错误数累加
+  stats.uptime_hours:
+    strategy: sum
+    description: 运行时长累加
+  stats.error_rate:
+    strategy: override
+    description: 错误率取覆盖值
+
+  # 数据库连接信息: 用户名禁止修改
+  database.user:
+    strategy: forbid_override
+    description: 数据库用户名禁止修改
+
+  # 特性开关: 认证功能保持基础配置
+  features.authentication:
+    strategy: keep_base
+    description: 保持基础配置的认证开关
+
+  # 标签数组: 追加合并
+  tags:
+    strategy: append
+    description: 标签数组追加
+
+  # 服务器端口: 必须定义
+  server.port:
+    strategy: must_merge
+    description: 服务器端口必须定义
+
+  # 日志文件: 禁止修改
+  metadata.created_at:
+    strategy: keep_base
+    description: 创建时间保持不变

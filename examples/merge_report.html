@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>配置合并报告 - config-merger</title>
+<style>
+:root {
+    --bg-primary: #1a1a2e;
+    --bg-secondary: #16213e;
+    --bg-tertiary: #0f3460;
+    --text-primary: #eaeaea;
+    --text-secondary: #a0a0a0;
+    --accent-blue: #00d9ff;
+    --accent-green: #00ff88;
+    --accent-yellow: #ffd93d;
+    --accent-red: #ff4757;
+    --accent-orange: #ff9f43;
+    --accent-purple: #a55eea;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+}
+.container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+.header {
+    background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary));
+    border-radius: 16px;
+    padding: 30px;
+    margin-bottom: 30px;
+    border: 1px solid rgba(0, 217, 255, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+.header h1 {
+    font-size: 28px;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.header .subtitle { color: var(--text-secondary); font-size: 14px; }
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+}
+.stat-card {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: transform 0.3s;
+}
+.stat-card:hover { transform: translateY(-4px); border-color: var(--accent-blue); }
+.stat-card .number { font-size: 32px; font-weight: bold; margin-bottom: 8px; }
+.stat-card.added .number { color: var(--accent-green); }
+.stat-card.removed .number { color: var(--accent-red); }
+.stat-card.modified .number { color: var(--accent-yellow); }
+.stat-card.conflict .number { color: var(--accent-orange); }
+.stat-card.error .number { color: var(--accent-red); }
+.stat-card .label { color: var(--text-secondary); font-size: 13px; }
+.section {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.section-title {
+    font-size: 20px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--accent-blue);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.tree-node {
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 14px;
+}
+.tree ul { list-style: none; padding-left: 24px; position: relative; }
+.tree > ul { padding-left: 0; }
+.tree li {
+    position: relative;
+    padding: 4px 0;
+}
+.tree li::before, .tree li::after {
+    content: '';
+    position: absolute;
+    left: -16px;
+}
+.tree li::before {
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    top: 14px;
+    width: 12px;
+    height: 0;
+}
+.tree li::after {
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+    height: 100%;
+    top: 0;
+}
+.tree li:only-child::after { height: 14px; }
+.tree li:last-child::after { height: 14px; }
+.tree > ul > li::before, .tree > ul > li::after { display: none; }
+.field-path { color: var(--accent-blue); font-weight: 600; }
+.field-value { color: var(--text-primary); }
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    margin: 0 4px;
+    text-transform: uppercase;
+}
+.badge-override { background: rgba(0, 217, 255, 0.2); color: var(--accent-blue); }
+.badge-sum { background: rgba(165, 94, 238, 0.2); color: var(--accent-purple); }
+.badge-keep_base { background: rgba(0, 255, 136, 0.2); color: var(--accent-green); }
+.badge-forbid { background: rgba(255, 71, 87, 0.2); color: var(--accent-red); }
+.badge-append { background: rgba(255, 217, 61, 0.2); color: var(--accent-yellow); }
+.badge-must { background: rgba(255, 159, 67, 0.2); color: var(--accent-orange); }
+.value-diff {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin: 0 2px;
+}
+.value-old { background: rgba(255, 71, 87, 0.15); color: var(--accent-red); text-decoration: line-through; }
+.value-new { background: rgba(0, 255, 136, 0.15); color: var(--accent-green); }
+.value-base { background: rgba(0, 217, 255, 0.15); color: var(--accent-blue); }
+.arrow { color: var(--text-secondary); margin: 0 6px; }
+.log-entry {
+    padding: 10px 14px;
+    margin: 6px 0;
+    border-radius: 8px;
+    font-family: 'Consolas', monospace;
+    font-size: 12px;
+    background: rgba(0, 0, 0, 0.2);
+    border-left: 4px solid transparent;
+}
+.log-entry.info { border-left-color: var(--accent-blue); }
+.log-entry.warn { border-left-color: var(--accent-yellow); background: rgba(255, 217, 61, 0.08); }
+.log-entry.error { border-left-color: var(--accent-red); background: rgba(255, 71, 87, 0.08); }
+.log-time { color: var(--text-secondary); margin-right: 10px; }
+.log-level { font-weight: bold; margin-right: 10px; }
+.log-level.info { color: var(--accent-blue); }
+.log-level.warn { color: var(--accent-yellow); }
+.log-level.error { color: var(--accent-red); }
+.rule-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    margin: 6px 0;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+    font-family: 'Consolas', monospace;
+}
+.rule-field { flex: 1; color: var(--accent-blue); }
+.rule-desc { color: var(--text-secondary); font-size: 12px; margin-left: 10px; }
+.tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+.tab-btn {
+    padding: 10px 20px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 14px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.3s;
+}
+.tab-btn.active {
+    color: var(--accent-blue);
+    border-bottom-color: var(--accent-blue);
+}
+.tab-btn:hover { color: var(--text-primary); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.hidden { display: none; }
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+    margin-bottom: 16px;
+}
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+.dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+.dot-added { background: var(--accent-green); }
+.dot-removed { background: var(--accent-red); }
+.dot-modified { background: var(--accent-yellow); }
+.dot-unchanged { background: var(--text-secondary); }
+.dot-sum { background: var(--accent-purple); }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🔄 配置合并报告</h1>
+        <div class="subtitle">config-merger 合并过程完整记录</div>
+        <div class="subtitle" style="margin-top: 4px;">生成时间: 2026-07-05 16:34:39.167</div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card modified">
+            <div class="number">33</div>
+            <div class="label">总字段数</div>
+        </div>
+        <div class="stat-card added">
+            <div class="number">15</div>
+            <div class="label">新增字段</div>
+        </div>
+        <div class="stat-card removed">
+            <div class="number">0</div>
+            <div class="label">删除字段</div>
+        </div>
+        <div class="stat-card modified">
+            <div class="number">18</div>
+            <div class="label">修改字段</div>
+        </div>
+        <div class="stat-card conflict">
+            <div class="number">0</div>
+            <div class="label">警告</div>
+        </div>
+        <div class="stat-card error">
+            <div class="number">0</div>
+            <div class="label">错误</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(event, 'tree')">🌳 合并树状图</button>
+            <button class="tab-btn" onclick="switchTab(event, 'logs')">📋 合并日志</button>
+            <button class="tab-btn" onclick="switchTab(event, 'rules')">📜 合并规则</button>
+        </div>
+
+        <div id="tree" class="tab-content active">
+            <div class="legend">
+                <div class="legend-item"><span class="dot dot-added"></span> 新增字段</div>
+                <div class="legend-item"><span class="dot dot-removed"></span> 删除字段</div>
+                <div class="legend-item"><span class="dot dot-modified"></span> 修改字段</div>
+                <div class="legend-item"><span class="dot dot-sum"></span> 求和字段</div>
+                <div class="legend-item"><span class="dot dot-unchanged"></span> 未变化</div>
+            </div>
+            <div class="tree">
+                <ul><li><span class="field-path" onclick="toggleNode(event)">app</span> <span class="badge badge-override">override</span><ul><li class="diff-added"><span class="field-path">build_number</span> <span class="badge badge-override">override</span> <span class="badge badge-added">+</span> <span class="value-diff value-new">12345</span></li><li ><span class="field-path">debug</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">true</span><span class="arrow">→</span><span class="value-diff value-new">false</span></li><li ><span class="field-path">environment</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">development</span><span class="arrow">→</span><span class="value-diff value-new">production</span></li><li><span class="field-path">name</span> <span class="badge badge-forbid">forbid</span> <span class="value-diff value-base">MyApplication</span></li><li ><span class="field-path">version</span> <span class="badge badge-must">must_merge</span> <span class="value-diff value-old">1.0.0</span><span class="arrow">→</span><span class="value-diff value-new">2.0.0</span></li></ul></li><li><span class="field-path" onclick="toggleNode(event)">database</span> <span class="badge badge-override">override</span><ul><li><span class="field-path">connection_timeout</span> <span class="badge badge-override">override</span> <span class="value-diff value-base">5</span></li><li ><span class="field-path">host</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">localhost</span><span class="arrow">→</span><span class="value-diff value-new">db.prod.example.com</span></li><li><span class="field-path">name</span> <span class="badge badge-override">override</span> <span class="value-diff value-base">app_db</span></li><li ><span class="field-path">pool_size</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">10</span><span class="arrow">→</span><span class="value-diff value-new">50</span></li><li><span class="field-path">port</span> <span class="badge badge-override">override</span> <span class="value-diff value-base">5432</span></li><li class="diff-added"><span class="field-path">read_replicas</span> <span class="badge badge-override">override</span> <span class="badge badge-added">+</span> <span class="value-diff value-new">3</span></li><li><span class="field-path">user</span> <span class="badge badge-forbid">forbid</span> <span class="value-diff value-base">dbuser</span></li></ul></li><li><span class="field-path" onclick="toggleNode(event)">features</span> <span class="badge badge-override">override</span><ul><li><span class="field-path">authentication</span> <span class="badge badge-keep_base">keep_base</span> <span class="value-diff value-base">true</span></li><li><span class="field-path">caching</span> <span class="badge badge-override">override</span> <span class="value-diff value-base">true</span></li><li ><span class="field-path">dark_mode</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">false</span><span class="arrow">→</span><span class="value-diff value-new">true</span></li><li class="diff-added"><span class="field-path">new_feature_x</span> <span class="badge badge-override">override</span> <span class="badge badge-added">+</span> <span class="value-diff value-new">true</span></li><li ><span class="field-path">rate_limiting</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">false</span><span class="arrow">→</span><span class="value-diff value-new">true</span></li></ul></li><li><span class="field-path" onclick="toggleNode(event)">logging</span> <span class="badge badge-override">override</span><ul><li ><span class="field-path">file</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">/var/log/app.log</span><span class="arrow">→</span><span class="value-diff value-new">/var/log/prod/app.log</span></li><li ><span class="field-path">level</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">info</span><span class="arrow">→</span><span class="value-diff value-new">warn</span></li><li ><span class="field-path">max_size_mb</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">100</span><span class="arrow">→</span><span class="value-diff value-new">500</span></li><li><span class="field-path">rotate_days</span> <span class="badge badge-override">override</span> <span class="value-diff value-base">7</span></li></ul></li><li><span class="field-path">metadata</span> <span class="badge badge-override">override</span> <span class="value-diff value-base">[object with 2 keys]</span></li><li class="diff-added"><span class="field-path">monitoring</span> <span class="badge badge-override">override</span> <span class="badge badge-added">+</span> <span class="value-diff value-new">[object with 2 keys]</span></li><li><span class="field-path" onclick="toggleNode(event)">server</span> <span class="badge badge-override">override</span><ul><li><span class="field-path">host</span> <span class="badge badge-override">override</span> <span class="value-diff value-base">0.0.0.0</span></li><li ><span class="field-path">max_connections</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">1000</span><span class="arrow">→</span><span class="value-diff value-new">5000</span></li><li ><span class="field-path">port</span> <span class="badge badge-must">must_merge</span> <span class="value-diff value-old">8080</span><span class="arrow">→</span><span class="value-diff value-new">443</span></li><li class="diff-added"><span class="field-path">ssl</span> <span class="badge badge-override">override</span> <span class="badge badge-added">+</span> <span class="value-diff value-new">true</span></li><li ><span class="field-path">timeout</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">30</span><span class="arrow">→</span><span class="value-diff value-new">60</span></li></ul></li><li><span class="field-path" onclick="toggleNode(event)">stats</span> <span class="badge badge-override">override</span><ul><li ><span class="field-path">error_rate</span> <span class="badge badge-override">override</span> <span class="value-diff value-old">0.5</span><span class="arrow">→</span><span class="value-diff value-new">0.29</span></li><li ><span class="field-path">total_errors</span> <span class="badge badge-sum">sum</span> <span class="value-diff value-old">2500</span><span class="arrow">+</span><span class="value-diff value-new">6000</span><span class="arrow">=</span><span class="field-value">6000</span></li><li ><span class="field-path">total_requests</span> <span class="badge badge-sum">sum</span> <span class="value-diff value-old">500000</span><span class="arrow">+</span><span class="value-diff value-new">1700000</span><span class="arrow">=</span><span class="field-value">1700000</span></li><li ><span class="field-path">uptime_hours</span> <span class="badge badge-sum">sum</span> <span class="value-diff value-old">720</span><span class="arrow">+</span><span class="value-diff value-new">2160</span><span class="arrow">=</span><span class="field-value">2160</span></li></ul></li><li><span class="field-path" onclick="toggleNode(event)">tags</span> <span class="badge badge-append">append</span><ul><li><span class="field-path">[0]</span> <span class="field-value">web</span></li><li><span class="field-path">[1]</span> <span class="field-value">api</span></li><li><span class="field-path">[2]</span> <span class="field-value">rust</span></li><li><span class="field-path">[3]</span> <span class="field-value">production</span></li><li><span class="field-path">[4]</span> <span class="field-value">high-availability</span></li></ul></li></ul>
+            </div>
+        </div>
+
+        <div id="logs" class="tab-content">
+            <div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.165</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span> Base file loaded successfully: examples\base.yaml</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.165</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span> Override file loaded successfully: examples\override.json</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span> Rules file loaded successfully: examples\merge.rules (strict_mode=false)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span> 11 custom rules defined:</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • database.user → forbid_override 数据库用户名禁止修改</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • tags → append 标签数组追加</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • stats.total_errors → sum 总错误数累加</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • app.version → must_merge 应用版本必须定义</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • app.name → forbid_override 应用名称禁止修改</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • stats.error_rate → override 错误率取覆盖值</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • server.port → must_merge 服务器端口必须定义</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • metadata.created_at → keep_base 创建时间保持不变</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • stats.uptime_hours → sum 运行时长累加</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • stats.total_requests → sum 总请求数累加</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span>   • features.authentication → keep_base 保持基础配置的认证开关</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span> Starting merge process...</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span> Default strategy: override</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[app.build_number]</span> Field 'app.build_number' added with value '12345' from override (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[app.debug]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'app.debug' overridden from 'true' to 'false'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[app.environment]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'app.environment' overridden from 'development' to 'production'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[app.name]</span> Field 'app.name' added with value 'MyApplication' from base (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[app.version]</span> <span style="color: var(--accent-purple)">[must_merge]</span> Field 'app.version' overridden from '1.0.0' to '2.0.0'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[database.connection_timeout]</span> Field 'database.connection_timeout' added with value '5' from base (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[database.host]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'database.host' overridden from 'localhost' to 'db.prod.example.com'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[database.name]</span> Field 'database.name' added with value 'app_db' from base (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[database.pool_size]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'database.pool_size' overridden from '10' to '50'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[database.port]</span> Field 'database.port' added with value '5432' from base (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[database.read_replicas]</span> Field 'database.read_replicas' added with value '3' from override (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[database.user]</span> Field 'database.user' added with value 'dbuser' from base (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[features.authentication]</span> Field 'features.authentication' added with value 'true' from base (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[features.caching]</span> Field 'features.caching' added with value 'true' from base (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[features.dark_mode]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'features.dark_mode' overridden from 'false' to 'true'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[features.new_feature_x]</span> Field 'features.new_feature_x' added with value 'true' from override (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[features.rate_limiting]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'features.rate_limiting' overridden from 'false' to 'true'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[logging.file]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'logging.file' overridden from '/var/log/app.log' to '/var/log/prod/app.log'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[logging.level]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'logging.level' overridden from 'info' to 'warn'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[logging.max_size_mb]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'logging.max_size_mb' overridden from '100' to '500'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[logging.rotate_days]</span> Field 'logging.rotate_days' added with value '7' from base (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[metadata]</span> Field 'metadata' added with value '[object with 2 keys]' from base (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[monitoring]</span> Field 'monitoring' added with value '[object with 2 keys]' from override (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[server.host]</span> Field 'server.host' added with value '0.0.0.0' from base (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[server.max_connections]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'server.max_connections' overridden from '1000' to '5000'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[server.port]</span> <span style="color: var(--accent-purple)">[must_merge]</span> Field 'server.port' overridden from '8080' to '443'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[server.ssl]</span> Field 'server.ssl' added with value 'true' from override (only)</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[server.timeout]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'server.timeout' overridden from '30' to '60'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[stats.error_rate]</span> <span style="color: var(--accent-purple)">[override]</span> Field 'stats.error_rate' overridden from '0.5' to '0.29'</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[stats.total_errors]</span> <span style="color: var(--accent-purple)">[sum]</span> Field 'stats.total_errors' summed: 2500 + 3500 = 6000</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[stats.total_requests]</span> <span style="color: var(--accent-purple)">[sum]</span> Field 'stats.total_requests' summed: 500000 + 1200000 = 1700000</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[stats.uptime_hours]</span> <span style="color: var(--accent-purple)">[sum]</span> Field 'stats.uptime_hours' summed: 720 + 1440 = 2160</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[tags]</span> <span style="color: var(--accent-purple)">[append]</span> Field 'tags' appended: 3 + 2 = 5 items</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.166</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span> Merge process completed successfully.</div><div class="log-entry info"><span class="log-time">2026-07-05 16:34:39.167</span><span class="log-level info">INFO</span><span style="color: var(--accent-blue)">[全局]</span> Output file written successfully: examples\merged.toml</div>
+        </div>
+
+        <div id="rules" class="tab-content">
+            <div style="margin-bottom: 16px; padding: 12px; background: rgba(0,0,0,0.2); border-radius: 8px;">
+            <strong>默认策略:</strong> <span class="badge badge-override">override</span>
+            &nbsp;&nbsp;
+            <strong>严格模式:</strong> <span style="color: var(--text-secondary)">禁用</span>
+        </div><div class="rule-item"><span class="rule-field">database.user</span><span class="badge badge-forbid">forbid_override</span><span class="rule-desc">数据库用户名禁止修改</span></div><div class="rule-item"><span class="rule-field">tags</span><span class="badge badge-append">append</span><span class="rule-desc">标签数组追加</span></div><div class="rule-item"><span class="rule-field">stats.total_errors</span><span class="badge badge-sum">sum</span><span class="rule-desc">总错误数累加</span></div><div class="rule-item"><span class="rule-field">app.version</span><span class="badge badge-must">must_merge</span><span class="rule-desc">应用版本必须定义</span></div><div class="rule-item"><span class="rule-field">app.name</span><span class="badge badge-forbid">forbid_override</span><span class="rule-desc">应用名称禁止修改</span></div><div class="rule-item"><span class="rule-field">stats.error_rate</span><span class="badge badge-override">override</span><span class="rule-desc">错误率取覆盖值</span></div><div class="rule-item"><span class="rule-field">server.port</span><span class="badge badge-must">must_merge</span><span class="rule-desc">服务器端口必须定义</span></div><div class="rule-item"><span class="rule-field">metadata.created_at</span><span class="badge badge-keep_base">keep_base</span><span class="rule-desc">创建时间保持不变</span></div><div class="rule-item"><span class="rule-field">stats.uptime_hours</span><span class="badge badge-sum">sum</span><span class="rule-desc">运行时长累加</span></div><div class="rule-item"><span class="rule-field">stats.total_requests</span><span class="badge badge-sum">sum</span><span class="rule-desc">总请求数累加</span></div><div class="rule-item"><span class="rule-field">features.authentication</span><span class="badge badge-keep_base">keep_base</span><span class="rule-desc">保持基础配置的认证开关</span></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">📄 输入输出文件信息</div>
+        <div style="font-family: 'Consolas', monospace; font-size: 13px; color: var(--text-secondary);">
+            <p>📂 基础配置 (Base): <code>base (YAML)</code></p>
+            <p>📂 覆盖配置 (Override): <code>override (JSON)</code></p>
+            <p>📂 规则文件 (Rules): <code>merge.rules (YAML)</code></p>
+            <p>📄 输出文件 (Output): <code>merged.toml (TOML)</code></p>
+        </div>
+    </div>
+</div>
+
+<script>
+function switchTab(evt, tabName) {
+    var i, tabcontent, tablinks;
+    tabcontent = document.getElementsByClassName("tab-content");
+    for (i = 0; i < tabcontent.length; i++) {
+        tabcontent[i].className = tabcontent[i].className.replace(" active", "");
+    }
+    tablinks = document.getElementsByClassName("tab-btn");
+    for (i = 0; i < tablinks.length; i++) {
+        tablinks[i].className = tablinks[i].className.replace(" active", "");
+    }
+    document.getElementById(tabName).className += " active";
+    evt.currentTarget.className += " active";
+}
+function toggleNode(evt) {
+    var content = evt.currentTarget.nextElementSibling;
+    if (content) {
+        content.classList.toggle('hidden');
+        evt.currentTarget.style.opacity = content.classList.contains('hidden') ? 0.6 : 1;
+    }
+}
+</script>
+</body>
+</html>

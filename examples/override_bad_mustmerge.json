@@ -1,0 +1,10 @@
+{
+  "app": {
+    "name": "MyApplication",
+    "debug": false
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "max_connections": 2000
+  }
+}
